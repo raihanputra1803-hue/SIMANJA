@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Daftar Karyawan - SIMANJA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Daftar Karyawan</h1>
+    <p class="page-subtitle">Lihat data karyawan perusahaan</p>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if karyawan %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>NIP</th>
+                        <th>Nama</th>
+                        <th>Jabatan</th>
+                        <th>Departemen</th>
+                        <th>Email</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for k in karyawan %}
+                    <tr>
+                        <td>{{ k.nip }}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-person-circle fs-4 me-2"></i>
+                                <strong>{{ k.nama }}</strong>
+                            </div>
+                        </td>
+                        <td>{{ k.jabatan or '-' }}</td>
+                        <td>{{ k.departemen or '-' }}</td>
+                        <td>{{ k.email }}</td>
+                        <td>
+                            <a href="{{ url_for('hrd.karyawan_detail', id=k.id) }}"
+                                class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye me-1"></i>Detail
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-center py-4">Tidak ada data karyawan.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

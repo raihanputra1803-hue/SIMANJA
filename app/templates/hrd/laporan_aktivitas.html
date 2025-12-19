@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Laporan Aktivitas - SIMANJA{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title">Laporan Aktivitas</h1>
+        <p class="page-subtitle">Rekap aktivitas kerja karyawan</p>
+    </div>
+    <button onclick="window.print()" class="btn btn-outline-secondary">
+        <i class="bi bi-printer me-2"></i>Print
+    </button>
+</div>
+
+<!-- Filter -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label for="start_date" class="form-label">Dari Tanggal</label>
+                <input type="date" class="form-control" id="start_date" name="start_date"
+                    value="{{ start_date or '' }}">
+            </div>
+            <div class="col-md-3">
+                <label for="end_date" class="form-label">Sampai Tanggal</label>
+                <input type="date" class="form-control" id="end_date" name="end_date" value="{{ end_date or '' }}">
+            </div>
+            <div class="col-md-4">
+                <label for="karyawan_id" class="form-label">Karyawan</label>
+                <select class="form-select" id="karyawan_id" name="karyawan_id">
+                    <option value="">Semua Karyawan</option>
+                    {% for k in karyawan_list %}
+                    <option value="{{ k.id }}" {{ 'selected' if selected_karyawan|string==k.id|string else '' }}>
+                        {{ k.nama }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-2"></i>Filter
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Data Table -->
+<div class="card">
+    <div class="card-body">
+        {% if activities %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Tanggal</th>
+                        <th>Nama Karyawan</th>
+                        <th>Waktu</th>
+                        <th>Aktivitas</th>
+                        <th>Kategori</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in activities %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ a.tanggal.strftime('%d/%m/%Y') }}</td>
+                        <td>
+                            <a href="{{ url_for('hrd.karyawan_detail', id=a.karyawan.id) }}">
+                                {{ a.karyawan.nama }}
+                            </a>
+                        </td>
+                        <td>
+                            {{ a.waktu_mulai.strftime('%H:%M') if a.waktu_mulai else '-' }}
+                            -
+                            {{ a.waktu_selesai.strftime('%H:%M') if a.waktu_selesai else 'Ongoing' }}
+                        </td>
+                        <td>
+                            <strong>{{ a.judul }}</strong>
+                            {% if a.deskripsi %}
+                            <br><small class="text-muted">{{ a.deskripsi[:50] }}...</small>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-secondary">{{ a.kategori or 'Umum' }}</span></td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if a.status == 'completed' else 'warning' }}">
+                                {{ a.status|replace('_', ' ')|title }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-3">
+            <small class="text-muted">Total: {{ activities|length }} aktivitas</small>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-list-task display-1 text-muted"></i>
+            <p class="text-muted mt-3">Tidak ada data aktivitas.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

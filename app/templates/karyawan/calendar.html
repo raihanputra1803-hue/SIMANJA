@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Kalender Aktivitas - SIMANJA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Kalender Aktivitas</h1>
+    <p class="page-subtitle">Visualisasi aktivitas kerja dalam bentuk kalender</p>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div id="calendar"></div>
+    </div>
+</div>
+
+<!-- Event Detail Modal -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventTitle">Detail Aktivitas</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <strong>Waktu:</strong>
+                    <span id="eventTime"></span>
+                </div>
+                <div class="mb-3">
+                    <strong>Deskripsi:</strong>
+                    <p id="eventDescription" class="mb-0 text-muted"></p>
+                </div>
+                <div class="mb-3">
+                    <strong>Kategori:</strong>
+                    <span id="eventKategori" class="badge bg-secondary"></span>
+                </div>
+                <div class="mb-3">
+                    <strong>Status:</strong>
+                    <span id="eventStatus" class="badge"></span>
+                </div>
+                <div>
+                    <strong>Prioritas:</strong>
+                    <span id="eventPrioritas" class="badge"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var calendarEl = document.getElementById('calendar');
+
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            locale: 'id',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,listWeek'
+            },
+            events: '{{ url_for("karyawan.api_events") }}',
+            eventClick: function (info) {
+                var event = info.event;
+                var props = event.extendedProps;
+
+                document.getElementById('eventTitle').textContent = event.title;
+
+                var startTime = event.start.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                var endTime = event.end ? event.end.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Ongoing';
+                document.getElementById('eventTime').textContent = startTime + ' - ' + endTime;
+
+                document.getElementById('eventDescription').textContent = props.deskripsi || 'Tidak ada deskripsi';
+                document.getElementById('eventKategori').textContent = props.kategori || 'Umum';
+
+                var statusEl = document.getElementById('eventStatus');
+                statusEl.textContent = props.status.replace('_', ' ');
+                statusEl.className = 'badge bg-' + (props.status === 'completed' ? 'success' : props.status === 'in_progress' ? 'warning' : 'secondary');
+
+                var prioritasEl = document.getElementById('eventPrioritas');
+                prioritasEl.textContent = props.prioritas;
+                prioritasEl.className = 'badge bg-' + (props.prioritas === 'urgent' ? 'danger' : props.prioritas === 'high' ? 'warning' : 'info');
+
+                new bootstrap.Modal(document.getElementById('eventModal')).show();
+            },
+            eventDidMount: function (info) {
+                // Add tooltip
+                info.el.title = info.event.title;
+            }
+        });
+
+        calendar.render();
+    });
+</script>
+{% endblock %}
+{% endblock %}

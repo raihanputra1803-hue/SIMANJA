@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard HRD - SIMANJA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Dashboard {{ current_user.role|title }}</h1>
+    <p class="page-subtitle">Selamat datang, {{ current_user.nama_lengkap }}!</p>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card stat-card-primary">
+            <div class="stat-icon">
+                <i class="bi bi-people"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-value">{{ total_karyawan }}</h3>
+                <p class="stat-label">Total Karyawan</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card stat-card-success">
+            <div class="stat-icon">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-value">{{ total_hadir }}</h3>
+                <p class="stat-label">Hadir Hari Ini</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card stat-card-danger">
+            <div class="stat-icon">
+                <i class="bi bi-x-circle"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-value">{{ belum_absen }}</h3>
+                <p class="stat-label">Belum Absen</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card stat-card-info">
+            <div class="stat-icon">
+                <i class="bi bi-list-task"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-value">{{ total_aktivitas }}</h3>
+                <p class="stat-label">Aktivitas Hari Ini</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('hrd.karyawan_list') }}" class="quick-action-card">
+            <i class="bi bi-people"></i>
+            <span>Lihat Karyawan</span>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('hrd.laporan_absensi') }}" class="quick-action-card">
+            <i class="bi bi-calendar-check"></i>
+            <span>Laporan Absensi</span>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('hrd.laporan_aktivitas') }}" class="quick-action-card">
+            <i class="bi bi-journal-text"></i>
+            <span>Laporan Aktivitas</span>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('hrd.export_absensi') }}" class="quick-action-card quick-action-success">
+            <i class="bi bi-file-earmark-excel"></i>
+            <span>Export Excel</span>
+        </a>
+    </div>
+</div>
+
+<!-- Absensi Hari Ini -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-clock-history me-2"></i>Absensi Hari Ini
+        </h5>
+        <a href="{{ url_for('hrd.laporan_absensi') }}" class="btn btn-sm btn-outline-primary">
+            Lihat Semua
+        </a>
+    </div>
+    <div class="card-body">
+        {% if absensi_terbaru %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Nama</th>
+                        <th>NIP</th>
+                        <th>Jam Masuk</th>
+                        <th>Jam Pulang</th>
+                        <th>Tipe</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in absensi_terbaru %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('hrd.karyawan_detail', id=a.karyawan.id) }}">
+                                {{ a.karyawan.nama }}
+                            </a>
+                        </td>
+                        <td>{{ a.karyawan.nip }}</td>
+                        <td>{{ a.jam_masuk.strftime('%H:%M') if a.jam_masuk else '-' }}</td>
+                        <td>{{ a.jam_pulang.strftime('%H:%M') if a.jam_pulang else '-' }}</td>
+                        <td>
+                            <span
+                                class="badge bg-{{ 'primary' if a.tipe_kehadiran == 'WFO' else 'info' if a.tipe_kehadiran == 'WFH' else 'secondary' }}">
+                                {{ a.tipe_kehadiran }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if a.jam_pulang %}
+                            <span class="badge bg-success">Selesai</span>
+                            {% else %}
+                            <span class="badge bg-warning">Masih Kerja</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-center py-4">Belum ada data absensi hari ini.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}Daily Activity - SIMANJA{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title">Daily Activity</h1>
+        <p class="page-subtitle">Catat aktivitas kerja Anda hari ini</p>
+    </div>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addActivityModal">
+        <i class="bi bi-plus-lg me-2"></i>Tambah Aktivitas
+    </button>
+</div>
+
+<!-- Activity List -->
+<div class="card">
+    <div class="card-body">
+        {% if aktivitas %}
+        <div class="timeline">
+            {% for act in aktivitas %}
+            <div class="timeline-item">
+                <div
+                    class="timeline-marker bg-{{ 'success' if act.status == 'completed' else 'warning' if act.status == 'in_progress' else 'secondary' }}">
+                </div>
+                <div class="timeline-content">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="text-muted small">
+                                {{ act.waktu_mulai.strftime('%H:%M') }}
+                                {% if act.waktu_selesai %}- {{ act.waktu_selesai.strftime('%H:%M') }}{% endif %}
+                            </span>
+                            <h5 class="mb-1">{{ act.judul }}</h5>
+                            {% if act.deskripsi %}
+                            <p class="text-muted mb-2">{{ act.deskripsi }}</p>
+                            {% endif %}
+                            <div class="d-flex gap-2">
+                                <span class="badge bg-secondary">{{ act.kategori or 'Umum' }}</span>
+                                <span
+                                    class="badge bg-{{ 'success' if act.status == 'completed' else 'warning' if act.status == 'in_progress' else 'secondary' }}">
+                                    {{ act.status|replace('_', ' ')|title }}
+                                </span>
+                                <span
+                                    class="badge bg-{{ 'danger' if act.prioritas == 'urgent' else 'warning' if act.prioritas == 'high' else 'info' }}">
+                                    {{ act.prioritas|title }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-warning"
+                                onclick="editActivity({{ act.id }}, '{{ act.judul }}', '{{ act.deskripsi or '' }}', '{{ act.kategori or '' }}', '{{ act.status }}', '{{ act.prioritas }}', '{{ act.waktu_selesai.strftime('%H:%M') if act.waktu_selesai else '' }}')">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" onclick="deleteActivity({{ act.id }})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-journal-text display-1 text-muted"></i>
+            <p class="text-muted mt-3">Belum ada aktivitas hari ini.</p>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addActivityModal">
+                <i class="bi bi-plus-lg me-2"></i>Tambah Aktivitas Pertama
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Activity Modal -->
+<div class="modal fade" id="addActivityModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tambah Aktivitas</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('karyawan.aktivitas_tambah') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="judul" class="form-label">Judul Aktivitas <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="judul" name="judul" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="deskripsi" class="form-label">Deskripsi</label>
+                        <textarea class="form-control" id="deskripsi" name="deskripsi" rows="3"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="waktu_mulai" class="form-label">Waktu Mulai <span
+                                    class="text-danger">*</span></label>
+                            <input type="time" class="form-control" id="waktu_mulai" name="waktu_mulai" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="waktu_selesai" class="form-label">Waktu Selesai</label>
+                            <input type="time" class="form-control" id="waktu_selesai" name="waktu_selesai">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="kategori" class="form-label">Kategori</label>
+                        <select class="form-select" id="kategori" name="kategori">
+                            <option value="">Pilih Kategori</option>
+                            <option value="meeting">Meeting</option>
+                            <option value="development">Development</option>
+                            <option value="testing">Testing</option>
+                            <option value="dokumentasi">Dokumentasi</option>
+                            <option value="review">Review</option>
+                            <option value="training">Training</option>
+                            <option value="lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="status" class="form-label">Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="in_progress">In Progress</option>
+                                <option value="completed">Completed</option>
+                                <option value="pending">Pending</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="prioritas" class="form-label">Prioritas</label>
+                            <select class="form-select" id="prioritas" name="prioritas">
+                                <option value="low">Low</option>
+                                <option value="normal" selected>Normal</option>
+                                <option value="high">High</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Activity Modal -->
+<div class="modal fade" id="editActivityModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Aktivitas</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="editActivityForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="edit_judul" class="form-label">Judul Aktivitas <span
+                                class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="edit_judul" name="judul" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_deskripsi" class="form-label">Deskripsi</label>
+                        <textarea class="form-control" id="edit_deskripsi" name="deskripsi" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_waktu_selesai" class="form-label">Waktu Selesai</label>
+                        <input type="time" class="form-control" id="edit_waktu_selesai" name="waktu_selesai">
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_kategori" class="form-label">Kategori</label>
+                        <select class="form-select" id="edit_kategori" name="kategori">
+                            <option value="">Pilih Kategori</option>
+                            <option value="meeting">Meeting</option>
+                            <option value="development">Development</option>
+                            <option value="testing">Testing</option>
+                            <option value="dokumentasi">Dokumentasi</option>
+                            <option value="review">Review</option>
+                            <option value="training">Training</option>
+                            <option value="lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_status" class="form-label">Status</label>
+                            <select class="form-select" id="edit_status" name="status">
+                                <option value="in_progress">In Progress</option>
+                                <option value="completed">Completed</option>
+                                <option value="pending">Pending</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_prioritas" class="form-label">Prioritas</label>
+                            <select class="form-select" id="edit_prioritas" name="prioritas">
+                                <option value="low">Low</option>
+                                <option value="normal">Normal</option>
+                                <option value="high">High</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Form -->
+<form id="deleteActivityForm" method="POST" style="display: none;"></form>
+
+<script>
+    // Set default waktu mulai to current time
+    document.getElementById('waktu_mulai').value = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+    function editActivity(id, judul, deskripsi, kategori, status, prioritas, waktuSelesai) {
+        document.getElementById('editActivityForm').action = `/karyawan/aktivitas/edit/${id}`;
+        document.getElementById('edit_judul').value = judul;
+        document.getElementById('edit_deskripsi').value = deskripsi;
+        document.getElementById('edit_kategori').value = kategori;
+        document.getElementById('edit_status').value = status;
+        document.getElementById('edit_prioritas').value = prioritas;
+        document.getElementById('edit_waktu_selesai').value = waktuSelesai;
+
+        new bootstrap.Modal(document.getElementById('editActivityModal')).show();
+    }
+
+    function deleteActivity(id) {
+        if (confirm('Apakah Anda yakin ingin menghapus aktivitas ini?')) {
+            const form = document.getElementById('deleteActivityForm');
+            form.action = `/karyawan/aktivitas/hapus/${id}`;
+            form.submit();
+        }
+    }
+</script>
+{% endblock %}

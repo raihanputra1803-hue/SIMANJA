@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Absensi - SIMANJA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Absensi</h1>
+    <p class="page-subtitle">Catat kehadiran Anda hari ini</p>
+</div>
+
+<div class="row g-4">
+    <!-- Form Absensi -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-clock me-2"></i>
+                    {% if not absensi_hari_ini %}
+                    Absensi Masuk
+                    {% elif not absensi_hari_ini.jam_pulang %}
+                    Absensi Pulang
+                    {% else %}
+                    Absensi Hari Ini Selesai
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if not absensi_hari_ini %}
+                <!-- Form Absensi Masuk -->
+                <form method="POST" action="{{ url_for('karyawan.absensi_masuk') }}" id="formAbsensiMasuk">
+                    <div class="mb-4 text-center">
+                        <div class="display-3 text-primary mb-2" id="clock">--:--:--</div>
+                        <p class="text-muted" id="dateDisplay">Loading...</p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="tipe_kehadiran" class="form-label">Tipe Kehadiran</label>
+                        <select class="form-select" id="tipe_kehadiran" name="tipe_kehadiran" required>
+                            <option value="WFO">WFO - Work From Office</option>
+                            <option value="WFH">WFH - Work From Home</option>
+                            <option value="WFA">WFA - Work From Anywhere</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Lokasi Anda</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                            <input type="text" class="form-control" id="lokasi" name="lokasi"
+                                placeholder="Mendapatkan lokasi..." readonly>
+                            <button type="button" class="btn btn-outline-secondary" onclick="getLocation()">
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+                        </div>
+                        <input type="hidden" id="latitude" name="latitude">
+                        <input type="hidden" id="longitude" name="longitude">
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-lg w-100">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Absen Masuk
+                    </button>
+                </form>
+
+                {% elif not absensi_hari_ini.jam_pulang %}
+                <!-- Form Absensi Pulang -->
+                <form method="POST" action="{{ url_for('karyawan.absensi_pulang') }}" id="formAbsensiPulang">
+                    <div class="mb-4 text-center">
+                        <div class="display-3 text-warning mb-2" id="clock">--:--:--</div>
+                        <p class="text-muted" id="dateDisplay">Loading...</p>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        Anda sudah absen masuk pukul <strong>{{ absensi_hari_ini.jam_masuk.strftime('%H:%M') }}</strong>
+                        dengan tipe <strong>{{ absensi_hari_ini.tipe_kehadiran }}</strong>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Lokasi Anda</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                            <input type="text" class="form-control" id="lokasi" name="lokasi"
+                                placeholder="Mendapatkan lokasi..." readonly>
+                            <button type="button" class="btn btn-outline-secondary" onclick="getLocation()">
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+                        </div>
+                        <input type="hidden" id="latitude" name="latitude">
+                        <input type="hidden" id="longitude" name="longitude">
+                    </div>
+
+                    <button type="submit" class="btn btn-warning btn-lg w-100">
+                        <i class="bi bi-box-arrow-right me-2"></i>Absen Pulang
+                    </button>
+                </form>
+
+                {% else %}
+                <!-- Absensi Selesai -->
+                <div class="text-center py-4">
+                    <i class="bi bi-check-circle display-1 text-success"></i>
+                    <h4 class="mt-3">Absensi Hari Ini Selesai</h4>
+                    <p class="text-muted">Terima kasih atas kehadiranmu hari ini!</p>
+
+                    <div class="row g-3 mt-4 text-start">
+                        <div class="col-6">
+                            <div class="p-3 bg-success bg-opacity-10 rounded">
+                                <small class="text-muted">Jam Masuk</small>
+                                <h5 class="mb-0">{{ absensi_hari_ini.jam_masuk.strftime('%H:%M') }}</h5>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 bg-warning bg-opacity-10 rounded">
+                                <small class="text-muted">Jam Pulang</small>
+                                <h5 class="mb-0">{{ absensi_hari_ini.jam_pulang.strftime('%H:%M') }}</h5>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 bg-info bg-opacity-10 rounded">
+                                <small class="text-muted">Tipe</small>
+                                <h5 class="mb-0">{{ absensi_hari_ini.tipe_kehadiran }}</h5>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 bg-primary bg-opacity-10 rounded">
+                                <small class="text-muted">Durasi Kerja</small>
+                                <h5 class="mb-0">{{ absensi_hari_ini.get_durasi_kerja() or 0 }} jam</h5>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Riwayat Absensi -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-clock-history me-2"></i>Riwayat 7 Hari Terakhir
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if riwayat %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Masuk</th>
+                                <th>Pulang</th>
+                                <th>Tipe</th>
+                                <th>Durasi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in riwayat %}
+                            <tr>
+                                <td>{{ a.tanggal.strftime('%d/%m') }}</td>
+                                <td>{{ a.jam_masuk.strftime('%H:%M') if a.jam_masuk else '-' }}</td>
+                                <td>{{ a.jam_pulang.strftime('%H:%M') if a.jam_pulang else '-' }}</td>
+                                <td><span class="badge bg-info">{{ a.tipe_kehadiran }}</span></td>
+                                <td>{{ a.get_durasi_kerja() or '-' }}h</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-3">Belum ada riwayat absensi.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Clock
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clock').textContent = now.toLocaleTimeString('id-ID');
+
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('dateDisplay').textContent = now.toLocaleDateString('id-ID', options);
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Geolocation
+    function getLocation() {
+        const lokasiInput = document.getElementById('lokasi');
+        const latInput = document.getElementById('latitude');
+        const lonInput = document.getElementById('longitude');
+
+        lokasiInput.value = 'Mendapatkan lokasi...';
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                function (position) {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    latInput.value = lat;
+                    lonInput.value = lon;
+
+                    // Reverse geocoding using OpenStreetMap Nominatim
+                    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            lokasiInput.value = data.display_name || `${lat}, ${lon}`;
+                        })
+                        .catch(() => {
+                            lokasiInput.value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+                        });
+                },
+                function (error) {
+                    lokasiInput.value = 'Gagal mendapatkan lokasi';
+                    console.error('Geolocation error:', error);
+                }
+            );
+        } else {
+            lokasiInput.value = 'Geolocation tidak didukung';
+        }
+    }
+
+    // Auto get location on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        getLocation();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Laporan Absensi - SIMANJA{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title">Laporan Absensi</h1>
+        <p class="page-subtitle">Rekap data kehadiran karyawan</p>
+    </div>
+    <div>
+        <a href="{{ url_for('admin.export_absensi', start_date=start_date, end_date=end_date, karyawan_id=selected_karyawan) }}"
+            class="btn btn-success">
+            <i class="bi bi-file-earmark-excel me-2"></i>Export Excel
+        </a>
+        <button onclick="window.print()" class="btn btn-outline-secondary">
+            <i class="bi bi-printer me-2"></i>Print
+        </button>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label for="start_date" class="form-label">Dari Tanggal</label>
+                <input type="date" class="form-control" id="start_date" name="start_date"
+                    value="{{ start_date or '' }}">
+            </div>
+            <div class="col-md-3">
+                <label for="end_date" class="form-label">Sampai Tanggal</label>
+                <input type="date" class="form-control" id="end_date" name="end_date" value="{{ end_date or '' }}">
+            </div>
+            <div class="col-md-4">
+                <label for="karyawan_id" class="form-label">Karyawan</label>
+                <select class="form-select" id="karyawan_id" name="karyawan_id">
+                    <option value="">Semua Karyawan</option>
+                    {% for k in karyawan_list %}
+                    <option value="{{ k.id }}" {{ 'selected' if selected_karyawan|string==k.id|string else '' }}>
+                        {{ k.nama }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-2"></i>Filter
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Data Table -->
+<div class="card">
+    <div class="card-body">
+        {% if absensi %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Tanggal</th>
+                        <th>Nama Karyawan</th>
+                        <th>NIP</th>
+                        <th>Jam Masuk</th>
+                        <th>Jam Pulang</th>
+                        <th>Tipe</th>
+                        <th>Lokasi</th>
+                        <th>Durasi</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in absensi %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ a.tanggal.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ a.karyawan.nama }}</td>
+                        <td>{{ a.karyawan.nip }}</td>
+                        <td>{{ a.jam_masuk.strftime('%H:%M') if a.jam_masuk else '-' }}</td>
+                        <td>{{ a.jam_pulang.strftime('%H:%M') if a.jam_pulang else '-' }}</td>
+                        <td>
+                            <span
+                                class="badge bg-{{ 'primary' if a.tipe_kehadiran == 'WFO' else 'info' if a.tipe_kehadiran == 'WFH' else 'secondary' }}">
+                                {{ a.tipe_kehadiran }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if a.lokasi_masuk %}
+                            <small class="text-muted">{{ a.lokasi_masuk[:30] }}...</small>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>{{ a.get_durasi_kerja() or '-' }} jam</td>
+                        <td>
+                            <span
+                                class="badge bg-{{ 'success' if a.status == 'hadir' else 'warning' if a.status == 'izin' else 'danger' }}">
+                                {{ a.status|title }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-3">
+            <small class="text-muted">Total: {{ absensi|length }} data</small>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-calendar-x display-1 text-muted"></i>
+            <p class="text-muted mt-3">Tidak ada data absensi untuk filter yang dipilih.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
